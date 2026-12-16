@@ -14,14 +14,25 @@
 <a class="skip" href="#main">Ir para o conteúdo</a>
 <header class="top">
   <div class="brand"><span class="logo">ANZA</span><span class="sub">Painel do site</span></div>
-  <div class="who">
+  <div class="who" id="who" hidden>
     <span class="email" id="who-email"></span><span class="badge" id="who-role"></span>
     <a class="btn ghost" href="/" target="_blank" rel="noopener noreferrer">Ver o site</a>
-    <a class="btn ghost" href="/cdn-cgi/access/logout">Sair</a>
+    <button class="btn ghost" id="logout" type="button">Sair</button>
   </div>
 </header>
 
 <div class="boot" id="boot" role="status">Carregando o painel…</div>
+
+<section class="login" id="login" hidden>
+  <form id="login-form" autocomplete="on">
+    <h1>Entrar no painel</h1>
+    <p class="lead">Use o usuário e a senha do painel.</p>
+    <div class="field"><label for="l-user">Usuário</label><input id="l-user" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="60" required></div>
+    <div class="field"><label for="l-pass">Senha</label><input id="l-pass" name="password" type="password" autocomplete="current-password" maxlength="200" required></div>
+    <span class="err" id="l-err" role="alert"></span>
+    <div class="row"><button class="btn fill" id="l-go" type="submit">Entrar</button></div>
+  </form>
+</section>
 
 <div class="shell" id="app" hidden>
   <nav class="tabs" id="tabs" role="tablist" aria-label="Seções do painel">

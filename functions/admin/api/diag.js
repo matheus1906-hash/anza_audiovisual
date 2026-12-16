@@ -1,5 +1,5 @@
 // GET /admin/api/diag: diagnóstico técnico. Só o papel "dev" (a dona recebe 403 mesmo estando logada).
-import { authenticate, teamBase } from "../../_lib/auth.js";
+import { adminUsers, authenticate, sessionReady, teamBase } from "../../_lib/auth.js";
 import { loadAudit, loadConfig } from "../../_lib/config.js";
 import { fail, json } from "../../_lib/http.js";
 
@@ -13,6 +13,7 @@ export async function onRequestGet({ request, env }) {
     team: teamBase(env), audTail: String(env.POLICY_AUD || "").slice(-6), kv, rev, auditEntries: audit,
     owners: String(env.OWNER_EMAILS || "").split(/[,;\s]+/).filter(Boolean).length,
     devs: String(env.DEV_EMAILS || "").split(/[,;\s]+/).filter(Boolean).length,
+    senhaConfigurada: sessionReady(env) && Object.keys(adminUsers(env)).length,
     now: new Date().toISOString(),
   });
 }

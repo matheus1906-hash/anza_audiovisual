@@ -22,7 +22,12 @@ const key = await makeKey("dev1");
 const kv = new MemKV();
 const EMAILS = { dona: "dona@exemplo.com", dev: "dev@exemplo.com", intruso: "intruso@exemplo.com" };
 const env = { TEAM_DOMAIN: TEAM, POLICY_AUD: AUD, OWNER_EMAILS: EMAILS.dona, DEV_EMAILS: EMAILS.dev, ANZA_KV: kv, __JWKS: { keys: [key.jwk] } };
-const { verifyJWT, roleFor } = await import(pathToFileURL(path.join(FUNCS, "_lib/auth.js")));
+const { verifyJWT, roleFor, makeHash } = await import(pathToFileURL(path.join(FUNCS, "_lib/auth.js")));
+// Com --no-access o painel usa o login por usuário e senha (usuários de teste): anzawedding / senha-de-teste-123 (dona) e dev / senha-dev-teste-123
+if (NO_ACCESS) {
+  env.ADMIN_USERS = JSON.stringify({ anzawedding: { role: "owner", hash: await makeHash("senha-de-teste-123") }, dev: { role: "dev", hash: await makeHash("senha-dev-teste-123") } });
+  env.SESSION_SECRET = "dev-server-secret-".padEnd(48, "x");
+}
 
 // ---- rotas das Functions (arquivo = rota)
 const routes = new Map(), dynRoutes = [];

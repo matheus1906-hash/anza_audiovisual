@@ -70,14 +70,69 @@ export function tokenFrom(request, { cookie = true } = {}) {
   const h = request.headers.get("Cf-Access-Jwt-Assertion");
   if (h) return h;
   if (!cookie) return null;
-  const m = (request.headers.get("Cookie") || "").match(/(?:^|;\s*)CF_Authorization=([^;]+)/);
+  const c = request.headers.get("Cookie") || "";
+  const m = c.match(/(?:^|;\s*)CF_Authorization=([^;]+)/) || c.match(/(?:^|;\s*)anza_session=([^;]+)/);
   return m ? m[1] : null;
 }
+
+// ---------- login com usuário e senha (sem e-mail, sem código) ----------
+// ADMIN_USERS (variável secreta do Cloudflare) = JSON: {"usuario":{"role":"owner"|"dev","hash":"pbkdf2$100000$<sal>$<hash>"}}
+// SESSION_SECRET (variável secreta) = texto aleatório com 32+ caracteres, usado para assinar o cookie de sessão.
+const SESSION_TTL = 12 * 3600;
+const b64 = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+export function adminUsers(env) {
+  try {
+    const o = JSON.parse(env.ADMIN_USERS || "{}"), out = {};
+    for (const [u, v] of Object.entries(o)) if (/^[a-z0-9._-]{2,40}$/.test(u) && v && (v.role === "owner" || v.role === "dev") && /^pbkdf2\$\d{4,6}\$[\w-]+\$[\w-]+$/.test(v.hash || "")) out[u] = v;
+    return out;
+  } catch (_) { return {}; }
+}
+export async function pbkdf2(password, saltU8, iter) {
+  const k = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: saltU8, iterations: iter }, k, 256));
+}
+export async function makeHash(password, iter = 100000) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  return `pbkdf2$${iter}$${b64(salt)}$${b64(await pbkdf2(password, salt, iter))}`;
+}
+const same = (a, b) => { let d = a.length ^ b.length; for (let i = 0; i < Math.max(a.length, b.length); i++) d |= (a[i] || 0) ^ (b[i] || 0); return d === 0; };
+const DUMMY = "pbkdf2$100000$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+// confere usuário e senha; gasta o mesmo tempo quando o usuário não existe
+export async function checkPassword(env, user, password) {
+  const users = adminUsers(env), rec = Object.hasOwn(users, user) ? users[user] : null;
+  const [, iter, salt, hash] = (rec ? rec.hash : DUMMY).split("$");
+  const got = await pbkdf2(String(password).slice(0, 200), b64u(salt), Math.min(+iter, 100000));
+  return rec && same(got, b64u(hash)) ? { ok: true, user, role: rec.role } : { ok: false };
+}
+const hmacKey = (env) => crypto.subtle.importKey("raw", enc.encode(env.SESSION_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
+export const sessionReady = (env) => typeof env.SESSION_SECRET === "string" && env.SESSION_SECRET.length >= 32;
+export async function makeSession(env, user, now = Math.floor(Date.now() / 1000)) {
+  const body = b64(enc.encode(JSON.stringify({ u: user, exp: now + SESSION_TTL })));
+  return `s1.${body}.${b64(new Uint8Array(await crypto.subtle.sign("HMAC", await hmacKey(env), enc.encode("s1." + body))))}`;
+}
+export async function verifySession(token, env, now = Math.floor(Date.now() / 1000)) {
+  try {
+    if (!sessionReady(env) || typeof token !== "string" || token.length > 600) return bad("sessao");
+    const [v, body, sig] = token.split(".");
+    if (v !== "s1" || !body || !sig) return bad("formato");
+    if (!(await crypto.subtle.verify("HMAC", await hmacKey(env), b64u(sig), enc.encode("s1." + body)))) return bad("assinatura");
+    const p = parse(b64u(body));
+    if (typeof p.u !== "string" || typeof p.exp !== "number" || p.exp < now) return bad("expirado");
+    return { ok: true, user: p.u };
+  } catch (_) { return bad("erro"); }
+}
+export const sessionCookie = (value, maxAge = SESSION_TTL) => `anza_session=${value}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAge}`;
 
 // 401 = sem login válido; 403 = login válido, mas e-mail fora da lista de administradores.
 export async function authenticate(request, env, opts) {
   const token = tokenFrom(request, opts);
   if (!token) return { ok: false, status: 401, reason: "sem login" };
+  if (token.startsWith("s1.")) { // sessão por usuário e senha; o papel vem sempre da lista atual (remover o usuário derruba a sessão)
+    const s = await verifySession(token, env);
+    if (!s.ok) return { ok: false, status: 401, reason: s.reason };
+    const rec = adminUsers(env)[s.user];
+    return rec ? { ok: true, email: s.user, role: rec.role } : { ok: false, status: 401, reason: "usuario removido" };
+  }
   const v = await verifyJWT(token, env);
   if (!v.ok) return { ok: false, status: 401, reason: v.reason };
   const role = roleFor(v.email, env);

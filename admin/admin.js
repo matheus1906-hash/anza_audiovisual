@@ -345,7 +345,7 @@
     const out = $("#d-out"); out.replaceChildren();
     try {
       const d = await api("/admin/api/diag");
-      const rows = [["Time do Access", d.team], ["AUD (final)", "…" + d.audTail], ["Armazenamento (KV)", d.kv ? "ok" : "com erro"], ["Revisão da configuração", String(d.rev)],
+      const rows = [["Login por senha", d.senhaConfigurada ? `ativo (${d.senhaConfigurada} usuário(s))` : "não configurado"], ["Time do Access", d.team], ["AUD (final)", "…" + d.audTail], ["Armazenamento (KV)", d.kv ? "ok" : "com erro"], ["Revisão da configuração", String(d.rev)],
         ["Itens no histórico", String(d.auditEntries)], ["Donas cadastradas", String(d.owners)], ["Desenvolvedores cadastrados", String(d.devs)], ["Hora do servidor", when(d.now)]];
       for (const [k, v] of rows) { const dt = document.createElement("dt"), dd = document.createElement("dd"); dt.textContent = k; dd.textContent = v; out.append(dt, dd); }
     } catch (e) { toast(e.message, true); }
@@ -453,11 +453,26 @@
     addEventListener("hashchange", () => show(location.hash.slice(1)));
   }
 
+  function showLogin() {
+    $("#boot").hidden = true; $("#login").hidden = false; $("#l-user").focus();
+    $("#login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const err = $("#l-err"), go = $("#l-go"); err.textContent = ""; go.disabled = true;
+      try {
+        await api("/admin/api/login", { method: "POST", body: { usuario: $("#l-user").value, senha: $("#l-pass").value } });
+        $("#l-pass").value = ""; $("#login").hidden = true; $("#boot").hidden = false; $("#boot").textContent = "Carregando o painel…";
+        await boot();
+      } catch (x) { err.textContent = x.message; $("#l-pass").value = ""; $("#l-pass").focus(); }
+      finally { go.disabled = false; }
+    }, { once: false });
+  }
+
   async function boot() {
     try {
       const [c, p] = await Promise.all([api("/admin/api/config"), fetch("/admin/photos.json", { credentials: "same-origin" }).then((r) => r.json())]);
       state.schema = c.schema; state.cfg = c.config; state.draft = makeDraft(c.config); state.me = c.me; state.photos = p;
     } catch (e) {
+      if (e.status === 401) { showLogin(); return; }
       $("#boot").textContent = e.status === 403 ? "Seu e-mail não tem permissão para usar o painel." : e.message || "Não foi possível carregar o painel.";
       return;
     }
@@ -465,7 +480,8 @@
     $("#t-avancado").hidden = state.me.role !== "dev";
     const sel = $("#u-niche"); for (const [s, n] of state.schema.niches) { const o = document.createElement("option"); o.value = s; o.textContent = n; sel.append(o); }
     buildTexts();
-    $("#boot").hidden = true; $("#app").hidden = false;
+    $("#boot").hidden = true; $("#app").hidden = false; $("#who").hidden = false;
+    $("#logout").addEventListener("click", async () => { try { await api("/admin/api/logout", { method: "POST", body: {} }); } catch (_) {} location.reload(); });
     wire(); render(); show(location.hash.slice(1) || "home");
   }
   boot();

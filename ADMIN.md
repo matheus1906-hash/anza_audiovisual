@@ -27,7 +27,29 @@ Outras proteções: pedidos de alteração só valem vindos do próprio painel (
 
 A dona nunca recebe os dados técnicos: `/admin/api/diag` responde 403 para ela, mesmo logada.
 
-## Colocar no ar (Cloudflare, plano gratuito)
+## Login por usuário e senha (sem e-mail e sem código)
+
+É o modo mais simples e não precisa do Cloudflare Access. No projeto **Pages**: *Settings → Variables and Secrets* (tipo **Secret**, para Production):
+
+| Nome | Valor |
+|---|---|
+| `SESSION_SECRET` | texto aleatório longo. Gere com `node tools/gerar-senha.mjs --segredo` |
+| `ADMIN_USERS` | JSON com os usuários e o **hash** das senhas (a senha em si nunca vai para o Cloudflare nem para o GitHub) |
+
+Para cada usuário rode `node tools/gerar-senha.mjs <usuario> <owner|dev>` (pergunta a senha sem mostrar na tela) e junte as linhas entre chaves:
+
+```json
+{"anzawedding":{"role":"owner","hash":"pbkdf2$..."},"matheus":{"role":"dev","hash":"pbkdf2$..."}}
+```
+
+Também é preciso o **KV** `ANZA_KV` ligado ao projeto (*Settings → Bindings → KV namespace*) e um novo deploy depois de salvar as variáveis. Depois é só abrir `/admin/` e entrar.
+
+- `owner` = dona (sem a aba Avançado); `dev` = desenvolvedor (com Avançado).
+- Segurança: senha só como hash PBKDF2, cookie assinado `HttpOnly`/`Secure`/`SameSite=Strict` (vale 12 h), tempo de resposta igual para usuário inexistente, e bloqueio de 15 minutos após 5 erros no mesmo IP (ou 12 no mesmo usuário). Para trocar uma senha, gere o hash de novo e atualize `ADMIN_USERS`. Para tirar o acesso de alguém, apague a linha dele (a sessão cai na hora).
+- **Use senhas longas** (12+ caracteres, de preferência uma frase). Senha curta ou ligada ao nome da empresa é a primeira que um invasor tenta.
+- Se `ADMIN_USERS` não existir, o painel continua aceitando o Cloudflare Access (seções abaixo). Os dois modos podem coexistir.
+
+## Colocar no ar com Cloudflare Access (opcional: login por e-mail com código)
 
 O painel precisa do **Cloudflare Pages**. No GitHub Pages ou na Vercel o site público funciona normalmente, mas o painel não existe (não há onde rodar o servidor).
 

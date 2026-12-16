@@ -116,3 +116,6 @@ details.tg .field{max-width:none}
 .rowbtns{display:flex;flex-wrap:wrap;gap:.5rem}
 .btn.danger{border-color:var(--err);color:var(--err)}.btn.danger:hover{background:var(--err);color:var(--bg)}
 @media(max-width:520px){.urow,.vrow{grid-template-columns:72px 1fr}.urow img,.vrow img{width:72px}}
+
+.login{max-width:420px;margin:3rem auto;padding:0 var(--gr) 0 var(--gl)}
+.login .field{max-width:none}
