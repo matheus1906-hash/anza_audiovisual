@@ -25,12 +25,16 @@ const env = { TEAM_DOMAIN: TEAM, POLICY_AUD: AUD, OWNER_EMAILS: EMAILS.dona, DEV
 const { verifyJWT, roleFor } = await import(pathToFileURL(path.join(FUNCS, "_lib/auth.js")));
 
 // ---- rotas das Functions (arquivo = rota)
-const routes = new Map();
+const routes = new Map(), dynRoutes = [];
 async function walk(dir, rel = "") {
   for (const e of await readdir(dir, { withFileTypes: true })) {
     if (e.name.startsWith("_")) continue;
     if (e.isDirectory()) await walk(path.join(dir, e.name), rel + "/" + e.name);
-    else if (e.name.endsWith(".js")) routes.set(e.name === "index.js" ? rel || "/" : rel + "/" + e.name.slice(0, -3), pathToFileURL(path.join(dir, e.name)).href);
+    else if (e.name.endsWith(".js")) {
+      const href = pathToFileURL(path.join(dir, e.name)).href, dyn = /^\[(\w+)\]\.js$/.exec(e.name);
+      if (dyn) dynRoutes.push({ prefix: rel + "/", param: dyn[1], href });
+      else routes.set(e.name === "index.js" ? rel || "/" : rel + "/" + e.name.slice(0, -3), href);
+    }
   }
 }
 await walk(FUNCS);
@@ -60,7 +64,7 @@ function headersFor(url) {
   return out;
 }
 
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".webp": "image/webp", ".jpg": "image/jpeg", ".png": "image/png", ".svg": "image/svg+xml", ".txt": "text/plain; charset=utf-8" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".webp": "image/webp", ".jpg": "image/jpeg", ".png": "image/png", ".svg": "image/svg+xml", ".txt": "text/plain; charset=utf-8", ".mp4": "video/mp4" };
 async function serveStatic(pathname, method) {
   let p;
   try { p = decodeURIComponent(pathname); } catch { return new Response("Bad request", { status: 400 }); }
@@ -113,7 +117,11 @@ async function handle(req) {
   if (!runsFunctions(p)) return next();
   const ctx = { request, env, params: {}, data: {}, waitUntil() {}, next };
   const run = async () => {
-    const mod = routes.get(p.replace(/\/$/, "") || "/");
+    let mod = routes.get(p.replace(/\/$/, "") || "/");
+    if (!mod) {
+      const d = dynRoutes.find((r) => p.startsWith(r.prefix) && p.length > r.prefix.length && !p.slice(r.prefix.length).includes("/"));
+      if (d) { mod = d.href; ctx.params = { [d.param]: decodeURIComponent(p.slice(d.prefix.length)) }; }
+    }
     if (!mod) return next();
     const m = await import(mod);
     const h = m["onRequest" + req.method[0] + req.method.slice(1).toLowerCase()] || m.onRequest;
@@ -126,7 +134,7 @@ async function handle(req) {
 http.createServer(async (nreq, nres) => {
   try {
     const chunks = []; let size = 0;
-    for await (const c of nreq) { size += c.length; if (size > 1e6) { nres.writeHead(413).end(); return; } chunks.push(c); }
+    for await (const c of nreq) { size += c.length; if (size > 30e6) { nres.writeHead(413).end(); return; } chunks.push(c); }
     const body = Buffer.concat(chunks);
     const host = nreq.headers.host || `127.0.0.1:${PORT}`;
     const init = { method: nreq.method, headers: nreq.headers };

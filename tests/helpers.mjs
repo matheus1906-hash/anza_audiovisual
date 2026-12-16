@@ -20,8 +20,14 @@ export async function sign(key, claims = {}, header = {}) {
 
 export class MemKV {
   constructor() { this.m = new Map(); this.fail = false; }
-  async get(k, type) { if (this.fail) throw new Error("kv fora"); const v = this.m.get(k); if (v === undefined) return null; return type === "json" ? JSON.parse(v) : v; }
-  async put(k, v) { if (this.fail) throw new Error("kv fora"); this.m.set(k, String(v)); }
+  async get(k, type) {
+    if (this.fail) throw new Error("kv fora");
+    const v = this.m.get(k); if (v === undefined) return null;
+    if (type === "arrayBuffer") return typeof v === "string" ? new TextEncoder().encode(v).buffer : v.slice(0).buffer;
+    return type === "json" ? JSON.parse(typeof v === "string" ? v : new TextDecoder().decode(v)) : v;
+  }
+  async put(k, v) { if (this.fail) throw new Error("kv fora"); this.m.set(k, typeof v === "string" ? v : ArrayBuffer.isView(v) ? new Uint8Array(v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength)) : v instanceof ArrayBuffer ? new Uint8Array(v.slice(0)) : String(v)); }
+  async delete(k) { if (this.fail) throw new Error("kv fora"); this.m.delete(k); }
 }
 
 export function makeEnv(key, extra = {}) {
@@ -44,6 +50,8 @@ export const goodConfig = (over = {}) => ({
   maintenance: { on: false, title: "Voltamos já", message: "Estamos fazendo uma manutenção rápida no site. Para falar com a ANZA agora, chame no WhatsApp." },
   banner: { on: false, text: "" },
   contacts: { wa: "5564981025380", instagram: "anza.wedding", youtube: "@anzaaudiovisual" },
-  photos: { hidden: [] },
+  texts: {},
+  photos: { hidden: [], added: [] },
+  videos: { items: [], hero: null },
   ...over,
 });

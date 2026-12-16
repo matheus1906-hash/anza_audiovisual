@@ -164,7 +164,7 @@ test("PUT recusa CSRF: sem Origin, outra origem, sem cabeçalho próprio, sem JS
 });
 test("PUT recusa corpo grande, JSON ruim e dados inválidos", async () => {
   const env = makeEnv(key);
-  assert.equal((await put(env, dona, "x".repeat(25000))).status, 413);
+  assert.equal((await put(env, dona, "x".repeat(70000))).status, 413);
   assert.equal((await put(env, dona, "{ruim")).status, 400);
   const r = await put(env, dona, goodConfig({ contacts: { wa: "javascript:1", instagram: "a", youtube: "@abc" } }));
   assert.equal(r.status, 400); assert.ok((await r.json()).fields["contacts.wa"]);

@@ -13,7 +13,7 @@
 <body>
 <a class="skip" href="#main">Ir para o conteúdo</a>
 <header class="top">
-  <div class="brand"><span class="logo">ANZA</span><span class="sub">Painel de manutenção</span></div>
+  <div class="brand"><span class="logo">ANZA</span><span class="sub">Painel do site</span></div>
   <div class="who">
     <span class="email" id="who-email"></span><span class="badge" id="who-role"></span>
     <a class="btn ghost" href="/" target="_blank" rel="noopener noreferrer">Ver o site</a>
@@ -26,10 +26,12 @@
 <div class="shell" id="app" hidden>
   <nav class="tabs" id="tabs" role="tablist" aria-label="Seções do painel">
     <button role="tab" id="t-home" data-tab="home" type="button">Visão geral</button>
-    <button role="tab" id="t-manutencao" data-tab="manutencao" type="button">Manutenção</button>
+    <button role="tab" id="t-textos" data-tab="textos" type="button">Textos</button>
+    <button role="tab" id="t-fotos" data-tab="fotos" type="button">Fotos</button>
+    <button role="tab" id="t-videos" data-tab="videos" type="button">Vídeos</button>
     <button role="tab" id="t-aviso" data-tab="aviso" type="button">Aviso no topo</button>
     <button role="tab" id="t-contatos" data-tab="contatos" type="button">Contatos</button>
-    <button role="tab" id="t-fotos" data-tab="fotos" type="button">Fotos</button>
+    <button role="tab" id="t-manutencao" data-tab="manutencao" type="button">Manutenção</button>
     <button role="tab" id="t-historico" data-tab="historico" type="button">Histórico</button>
     <button role="tab" id="t-avancado" data-tab="avancado" type="button" hidden>Avançado</button>
   </nav>
@@ -45,10 +47,39 @@
       <div class="cards">
         <article class="card"><h2>Site</h2><p class="big" id="h-site"></p><p class="mute" id="h-site-sub"></p><button class="btn" type="button" data-go="manutencao">Abrir manutenção</button></article>
         <article class="card"><h2>Aviso no topo</h2><p class="big" id="h-banner"></p><p class="mute" id="h-banner-sub"></p><button class="btn" type="button" data-go="aviso">Editar aviso</button></article>
-        <article class="card"><h2>Fotos ocultas</h2><p class="big" id="h-photos"></p><p class="mute" id="h-photos-sub"></p><button class="btn" type="button" data-go="fotos">Gerenciar fotos</button></article>
+        <article class="card"><h2>Textos</h2><p class="big" id="h-texts"></p><p class="mute" id="h-texts-sub"></p><button class="btn" type="button" data-go="textos">Editar textos</button></article>
+        <article class="card"><h2>Fotos</h2><p class="big" id="h-photos"></p><p class="mute" id="h-photos-sub"></p><button class="btn" type="button" data-go="fotos">Gerenciar fotos</button></article>
+        <article class="card"><h2>Vídeos</h2><p class="big" id="h-videos"></p><p class="mute" id="h-videos-sub"></p><button class="btn" type="button" data-go="videos">Gerenciar vídeos</button></article>
         <article class="card"><h2>Última alteração</h2><p class="big" id="h-last"></p><p class="mute" id="h-last-sub"></p><button class="btn" type="button" data-go="historico">Ver histórico</button></article>
       </div>
       <p class="note">Tudo o que você muda aqui vale para os visitantes em até 1 minuto (o Cloudflare leva um instante para espalhar a mudança pelo mundo). Nada é salvo até você clicar em <b>Salvar alterações</b>.</p>
+    </section>
+
+    <section class="panel" id="p-textos" role="tabpanel" aria-labelledby="t-textos" tabindex="0" hidden>
+      <h1>Textos do site</h1>
+      <p class="lead">Troque aqui as frases e os títulos que aparecem no site. Escreva como quiser; o desenho continua o mesmo. O botão <b>Restaurar padrão</b> volta ao texto original. Por segurança, não é possível colocar links nos textos.</p>
+      <div id="tx-groups"></div>
+    </section>
+
+    <section class="panel" id="p-videos" role="tabpanel" aria-labelledby="t-videos" tabindex="0" hidden>
+      <h1>Vídeos</h1>
+      <h2>Vídeo do topo do site</h2>
+      <p class="lead">Um vídeo curto que toca em silêncio e em repetição no fundo da primeira tela, no lugar das fotos. Formato MP4, até <b>20 MB</b>. Dica: 10 a 20 segundos, sem som, em 1080p. Se o vídeo do cliente for maior, comprima antes (HandBrake, por exemplo). O envio vale na hora, sem precisar salvar.</p>
+      <div class="herobox" id="hero-box">
+        <p class="mute" id="hero-none">Nenhum vídeo no topo: o site mostra as fotos passando.</p>
+        <video id="hero-prev" controls muted loop playsinline preload="metadata" hidden></video>
+        <p class="hint" id="hero-info" hidden></p>
+        <div class="row"><label class="btn" for="hero-file" id="hero-pick">Enviar vídeo MP4</label><input id="hero-file" class="vh" type="file" accept="video/mp4"><button class="btn ghost" id="hero-rm" type="button" hidden>Remover vídeo do topo</button></div>
+        <p class="hint" id="hero-status" role="status"></p>
+      </div>
+      <h2>Vídeos do YouTube</h2>
+      <p class="lead">Aparecem numa grade na seção Filmes. O visitante toca na miniatura e o vídeo abre na própria página. Envie o filme para o YouTube e cole o link aqui.</p>
+      <div class="field"><label for="y-url">Link do vídeo no YouTube</label><input id="y-url" autocomplete="off" inputmode="url" placeholder="https://www.youtube.com/watch?v=…"><span class="err" id="y-err" role="alert"></span></div>
+      <div class="field"><label for="y-title">Título (aparece sobre a miniatura)</label><input id="y-title" maxlength="80" autocomplete="off"></div>
+      <div class="row"><button class="btn" id="y-add" type="button">Adicionar vídeo</button></div>
+      <div class="vlist" id="y-list"></div>
+      <span class="err" data-err="videos.items" role="alert"></span><span class="err" data-err="videos.hero" role="alert"></span>
+      <p class="note">Suba o filme no YouTube como “Público” ou “Não listado”. Vídeos “Privados” não tocam no site.</p>
     </section>
 
     <section class="panel" id="p-manutencao" role="tabpanel" aria-labelledby="t-manutencao" tabindex="0" hidden>
@@ -80,6 +111,16 @@
 
     <section class="panel" id="p-fotos" role="tabpanel" aria-labelledby="t-fotos" tabindex="0" hidden>
       <h1>Fotos do portfólio</h1>
+      <h2>Adicionar fotos</h2>
+      <p class="lead">Escolha o nicho e as fotos (JPG, PNG ou WebP). O painel reduz cada foto sozinho para o site carregar rápido, e o envio vale na hora, sem precisar salvar. Máximo de 150 fotos enviadas.</p>
+      <div class="field"><label for="u-niche">Nicho das fotos</label><select id="u-niche"></select></div>
+      <div class="field"><label for="u-file">Fotos</label><input id="u-file" type="file" accept="image/*" multiple></div>
+      <p class="hint" id="u-status" role="status"></p>
+      <h2>Fotos que você adicionou</h2>
+      <p class="mute" id="u-empty">Nenhuma foto adicionada ainda.</p>
+      <div class="ulist" id="u-list"></div>
+      <span class="err" data-err="photos.added" role="alert"></span>
+      <h2>Fotos do portfólio original</h2>
       <p class="lead">Toque numa foto para ocultá-la ou mostrá-la no site. Ocultar tira a foto da galeria, do visualizador e do topo; o arquivo continua guardado.</p>
       <div class="filters">
         <div class="chips" id="f-niches" role="group" aria-label="Filtrar por nicho"></div>

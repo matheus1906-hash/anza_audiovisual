@@ -26,4 +26,15 @@ export function csrfOk(request) {
   return true;
 }
 
-export const MAX_BODY = 20000;
+// Envio de arquivos (fotos e vídeo): mesma ideia, mas o corpo não é JSON. O cabeçalho próprio exige "preflight" em outros sites.
+export function csrfUpload(request, type) {
+  const origin = request.headers.get("Origin");
+  if (!origin || origin !== new URL(request.url).origin) return false;
+  if (request.headers.get("X-Requested-With") !== "anza-admin") return false;
+  const site = request.headers.get("Sec-Fetch-Site");
+  if (site && site !== "same-origin") return false;
+  return (request.headers.get("Content-Type") || "").toLowerCase().startsWith(type);
+}
+
+export const MAX_BODY = 64000;
+export const MAX_PHOTO_BODY = 7 * 1024 * 1024;

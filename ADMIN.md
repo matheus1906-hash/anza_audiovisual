@@ -6,11 +6,13 @@
 
 | Aba | Quem vê | Para que serve |
 |---|---|---|
-| Visão geral | os dois | resumo: site no ar ou em manutenção, aviso, fotos ocultas, última mudança |
+| Visão geral | os dois | resumo: site no ar ou em manutenção, aviso, textos, fotos, vídeos, última mudança |
+| Textos | os dois | troca títulos e frases do site (início, sobre, portfólio, nichos, filmes, contato, localização). "Restaurar padrão" volta ao original |
 | Manutenção | os dois | liga a página "Voltamos já" no lugar do site (título e mensagem editáveis). Administradores logados continuam vendo o site normal |
 | Aviso no topo | os dois | faixa fina no topo do site (feriado, agenda fechada, promoção) |
 | Contatos | os dois | WhatsApp, Instagram e YouTube: atualiza botões, links e números do site inteiro |
-| Fotos | os dois | oculta ou mostra fotos do portfólio (some da galeria, do visualizador e do topo) |
+| Fotos | os dois | **envia fotos novas** (o navegador reduz para 3 tamanhos; vão para o nicho escolhido), edita título/descrição/nicho, exclui; e oculta ou mostra as fotos originais do portfólio |
+| Vídeos | os dois | **vídeo do topo** (MP4 até 20 MB, no lugar das fotos do início) e **vídeos do YouTube** em grade na seção Filmes (cola o link; abre no próprio site) |
 | Histórico | os dois | últimas 100 mudanças: quando, quem e o quê |
 | Avançado | **só o desenvolvedor** | diagnóstico (Access, KV, variáveis) e backup/restauração da configuração em JSON |
 
@@ -97,6 +99,14 @@ npm run dev       # monta dist/ e abre http://127.0.0.1:8788 com um "Access" de 
 ```
 
 No servidor local, entre por `http://127.0.0.1:8788/__login?as=dona` (ou `as=dev`, `as=intruso`) e abra `/admin/`. Para provar que as funções recusam sozinhas mesmo sem o Access, use `node tools/dev-server.mjs --no-access`. O servidor local só escuta em `127.0.0.1` e **não** é o Access de verdade: serve para desenvolver, não para publicar.
+
+## Fotos e vídeos enviados
+
+- Fotos e o vídeo do topo ficam no KV do Cloudflare (chaves `m:...` e `v:...`) e são servidos em `/media/...`. Enviar vale na hora; títulos, nichos, exclusões e a lista do YouTube valem ao clicar em **Salvar alterações**.
+- Limites: 150 fotos enviadas, vídeo do topo de até 20 MB, 12 vídeos do YouTube. O KV gratuito aceita 1.000 gravações por dia (cada foto usa 5) e 1 GB.
+- Vídeos grandes (filmes completos) devem ir para o YouTube; o painel só guarda o vídeo curto do topo.
+- A exclusão apaga os arquivos do KV. Miniaturas do YouTube vêm de `i.ytimg.com` e o player de `youtube-nocookie.com` (só abre ao clicar).
+- O vídeo do topo não toca para quem usa "reduzir movimento" ou economia de dados; essas pessoas veem as fotos.
 
 ## Limites que vale conhecer
 
