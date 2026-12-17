@@ -12,8 +12,8 @@ const OUT = path.join(ROOT, "dist");
 // --public-only: só o site (para Vercel, Netlify ou qualquer hospedagem sem funções). O painel só existe no Cloudflare Pages.
 const PUBLIC_ONLY = process.argv.includes("--public-only");
 const ITEMS = PUBLIC_ONLY
-  ? ["index.html", "thumb.jpg", "img", ".well-known"]
-  : ["index.html", "thumb.jpg", "_headers", "_routes.json", "img", "admin", ".well-known"];
+  ? ["index.html", "thumb.jpg", "css", "js", "img", ".well-known"]
+  : ["index.html", "thumb.jpg", "_headers", "_routes.json", "css", "js", "img", "admin", ".well-known"];
 
 await rm(OUT, { recursive: true, force: true });
 await mkdir(OUT, { recursive: true });
