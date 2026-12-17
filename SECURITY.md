@@ -45,13 +45,20 @@ Detalhes de uso e instalação em [ADMIN.md](ADMIN.md). Resumo da segurança:
 
 ## Ao editar o site
 
-A CSP só executa os blocos `<script>` e `<style>` cujo hash está listado. Se você mudar o JS ou o CSS dentro do `index.html`, rode:
+Todo o JavaScript e o CSS ficam em arquivos próprios (`js/`, `css/`); o `index.html` não tem script nem estilo embutido. Por isso a CSP aceita scripts só do próprio site (`script-src 'self'`), sem hashes e sem `unsafe-inline`/`unsafe-eval`, e não há passo extra depois de editar. Continuam embutidos apenas os atributos `style="..."` (a CSP os permite em `style-src-attr`) e o bloco JSON-LD (dados, não executa). O `npm test` confere que ninguém reintroduziu script embutido, `eval`, `innerHTML` ou efeitos pesados.
 
-```bash
-python3 tools/atualizar-csp.py
-```
+## O que foi testado (npm test + tests/e2e)
 
-Ele atualiza o `index.html`, o `_headers` e o `vercel.json`. Sem isso, o navegador bloqueia o bloco alterado. O painel (`/admin`) não usa hash: seus arquivos são externos e a CSP dele só aceita arquivos do próprio site.
+- **Painel:** toda rota recusa quem não fez login; CSRF (origem de outro site, sem cabeçalho próprio, tipo de conteúdo errado, `Sec-Fetch-Site` cruzado); papéis (a dona não vê o diagnóstico, o cookie não muda o papel); sessão adulterada, expirada, de outro segredo, de usuário removido ou com a senha trocada; cookie `__Host-` com HttpOnly, Secure e SameSite=Strict; bloqueio de tentativas por IP e por usuário (contadas antes de conferir a senha e em fila, então rajadas não furam o limite); nomes de usuário perigosos (`__proto__`, `../`); KV fora do ar (o login falha fechado).
+- **Envio de arquivos:** só JPEG e MP4 reais (confere os primeiros bytes e as dimensões); HTML/SVG/PNG disfarçados de `.jpg` são recusados; as imagens e o vídeo são servidos com `nosniff` e `CSP: sandbox`.
+- **Vazamento:** a API pública não devolve e-mails, hashes, nem quem editou.
+- **Site:** CSP idêntica na meta, no `_headers` e no `vercel.json`; sem script embutido; texto editado no painel entra por `textContent` (HTML digitado aparece como texto, não executa).
+
+## Limites que continuam valendo
+
+- O contador de tentativas de login usa o KV, que não é atômico entre servidores diferentes do Cloudflare: o limite é "melhor esforço" entre regiões (dentro de uma região as tentativas são enfileiradas). Por isso a senha precisa ser forte: use uma frase de 12+ caracteres (`tools/gerar-senha.mjs` recusa menos que isso).
+- O bloqueio por usuário (12 erros em 15 min) pode ser usado por um mal-intencionado para travar o login da dona por 15 minutos. É o preço de impedir adivinhação; o bloqueio por IP e a senha forte reduzem o risco.
+- A sessão (12 h) é um cookie assinado, sem lista no servidor: "Sair" apaga o cookie do navegador, e trocar a senha (ou remover o usuário) derruba todas as sessões antigas.
 
 ## Checklist de quem administra (fora do código)
 

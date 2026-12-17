@@ -14,7 +14,7 @@ const SECRET = "x".repeat(40);
 const users = { anzawedding: { role: "owner", hash: await makeHash("senha-da-dona-123") }, matheus: { role: "dev", hash: await makeHash("senha-do-dev-456") } };
 const mk = () => makeEnv(key, { ADMIN_USERS: JSON.stringify(users), SESSION_SECRET: SECRET, TEAM_DOMAIN: "", POLICY_AUD: "" });
 const post = (env, body, headers = {}) => login.onRequestPost({ request: req("/admin/api/login", { method: "POST", body, csrf: true, headers }), env });
-const cookieOf = (r) => /anza_session=([^;]+)/.exec(r.headers.get("Set-Cookie") || "")?.[1];
+const cookieOf = (r) => /__Host-anza_session=([^;]+)/.exec(r.headers.get("Set-Cookie") || "")?.[1];
 
 test("login correto devolve cookie HttpOnly/Secure/SameSite=Strict e papel", async () => {
   const env = mk(); const r = await post(env, { usuario: "AnzaWedding", senha: "senha-da-dona-123" });
@@ -53,7 +53,7 @@ test("sem CSRF, sem configuração ou método errado: recusado", async () => {
 test("sessão: abre a API do painel com o papel certo; dono não vê diagnóstico, dev vê", async () => {
   const env = mk();
   const c1 = cookieOf(await post(env, { usuario: "anzawedding", senha: "senha-da-dona-123" })), c2 = cookieOf(await post(env, { usuario: "matheus", senha: "senha-do-dev-456" }));
-  const get = (api, c) => api.onRequestGet({ request: new Request(ORIGIN + "/x", { headers: { Cookie: `anza_session=${c}` } }), env });
+  const get = (api, c) => api.onRequestGet({ request: new Request(ORIGIN + "/x", { headers: { Cookie: `__Host-anza_session=${c}` } }), env });
   const r = await get(cfgApi, c1); assert.equal(r.status, 200); assert.equal((await r.json()).me.role, "owner");
   assert.equal((await get(diagApi, c1)).status, 403);
   const d = await get(diagApi, c2); assert.equal(d.status, 200); assert.equal((await d.json()).senhaConfigurada, 2);
@@ -66,23 +66,23 @@ test("sessão adulterada, expirada, de outro segredo ou de usuário removido é 
   assert.equal((await verifySession(await makeSession(env, "anzawedding", 1000), env)).reason, "expirado");
   assert.equal((await verifySession(tok, { ...env, SESSION_SECRET: "y".repeat(40) })).ok, false);
   const sem = { ...env, ADMIN_USERS: JSON.stringify({ matheus: users.matheus }) };
-  const a = await authenticate(new Request(ORIGIN + "/x", { headers: { Cookie: `anza_session=${tok}` } }), sem);
+  const a = await authenticate(new Request(ORIGIN + "/x", { headers: { Cookie: `__Host-anza_session=${tok}` } }), sem);
   assert.equal(a.ok, false); assert.equal(a.status, 401);
 });
 test("logout apaga o cookie; GET sem login continua 401", async () => {
   const env = mk();
   const r = await logout.onRequestPost({ request: req("/x", { method: "POST", body: {}, csrf: true }), env });
-  assert.match(r.headers.get("Set-Cookie"), /anza_session=;.*Max-Age=0/);
+  assert.match(r.headers.get("Set-Cookie"), /__Host-anza_session=;.*Max-Age=0/);
   assert.equal((await logout.onRequestPost({ request: req("/x", { method: "POST", body: {} }), env })).status, 403);
   assert.equal((await cfgApi.onRequestGet({ request: req("/x"), env })).status, 401);
 });
 test("manutenção e atalho 'admin' reconhecem a sessão por senha", async () => {
   const env = mk(); const c = cookieOf(await post(env, { usuario: "anzawedding", senha: "senha-da-dona-123" }));
-  const put = await cfgApi.onRequestPut({ request: req("/admin/api/config", { method: "PUT", token: undefined, csrf: true, headers: { Cookie: `anza_session=${c}` }, body: { rev: 0, maintenance: { on: true, title: "Voltamos já", message: "ok" }, banner: { on: false, text: "" }, contacts: { wa: "5564981025380", instagram: "anza.wedding", youtube: "@anzaaudiovisual" }, photos: { hidden: [], added: [] }, videos: { items: [], hero: null }, texts: {} } }), env });
+  const put = await cfgApi.onRequestPut({ request: req("/admin/api/config", { method: "PUT", token: undefined, csrf: true, headers: { Cookie: `__Host-anza_session=${c}` }, body: { rev: 0, maintenance: { on: true, title: "Voltamos já", message: "ok" }, banner: { on: false, text: "" }, contacts: { wa: "5564981025380", instagram: "anza.wedding", youtube: "@anzaaudiovisual" }, photos: { hidden: [], added: [] }, videos: { items: [], hero: null }, texts: {} } }), env });
   assert.equal(put.status, 200);
-  const run = (cookie) => mw.onRequest({ request: new Request(ORIGIN + "/", { headers: cookie ? { Cookie: `anza_session=${cookie}` } : {} }), env, next: async () => new Response("SITE") });
+  const run = (cookie) => mw.onRequest({ request: new Request(ORIGIN + "/", { headers: cookie ? { Cookie: `__Host-anza_session=${cookie}` } : {} }), env, next: async () => new Response("SITE") });
   assert.equal((await run()).status, 503); assert.equal(await (await run(c)).text(), "SITE");
-  const j = await (await pub.onRequestGet({ request: new Request(ORIGIN + "/api/config", { headers: { Cookie: `anza_session=${c}` } }), env })).json();
+  const j = await (await pub.onRequestGet({ request: new Request(ORIGIN + "/api/config", { headers: { Cookie: `__Host-anza_session=${c}` } }), env })).json();
   assert.equal(j.admin, true);
   assert.equal((await (await pub.onRequestGet({ request: new Request(ORIGIN + "/api/config"), env })).json()).admin, false);
 });

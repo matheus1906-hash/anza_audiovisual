@@ -71,7 +71,7 @@ export function tokenFrom(request, { cookie = true } = {}) {
   if (h) return h;
   if (!cookie) return null;
   const c = request.headers.get("Cookie") || "";
-  const m = c.match(/(?:^|;\s*)CF_Authorization=([^;]+)/) || c.match(/(?:^|;\s*)anza_session=([^;]+)/);
+  const m = c.match(/(?:^|;\s*)CF_Authorization=([^;]+)/) || c.match(/(?:^|;\s*)__Host-anza_session=([^;]+)/);
   return m ? m[1] : null;
 }
 
@@ -106,8 +106,10 @@ export async function checkPassword(env, user, password) {
 }
 const hmacKey = (env) => crypto.subtle.importKey("raw", enc.encode(env.SESSION_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
 export const sessionReady = (env) => typeof env.SESSION_SECRET === "string" && env.SESSION_SECRET.length >= 32;
+// "k" = sal da senha atual do usuário: trocar a senha (ou o usuário) derruba todas as sessões antigas
+const saltOf = (rec) => (rec && rec.hash ? rec.hash.split("$")[2] : "");
 export async function makeSession(env, user, now = Math.floor(Date.now() / 1000)) {
-  const body = b64(enc.encode(JSON.stringify({ u: user, exp: now + SESSION_TTL })));
+  const body = b64(enc.encode(JSON.stringify({ u: user, k: saltOf(adminUsers(env)[user]), exp: now + SESSION_TTL })));
   return `s1.${body}.${b64(new Uint8Array(await crypto.subtle.sign("HMAC", await hmacKey(env), enc.encode("s1." + body))))}`;
 }
 export async function verifySession(token, env, now = Math.floor(Date.now() / 1000)) {
@@ -118,10 +120,10 @@ export async function verifySession(token, env, now = Math.floor(Date.now() / 10
     if (!(await crypto.subtle.verify("HMAC", await hmacKey(env), b64u(sig), enc.encode("s1." + body)))) return bad("assinatura");
     const p = parse(b64u(body));
     if (typeof p.u !== "string" || typeof p.exp !== "number" || p.exp < now) return bad("expirado");
-    return { ok: true, user: p.u };
+    return { ok: true, user: p.u, k: typeof p.k === "string" ? p.k : "" };
   } catch (_) { return bad("erro"); }
 }
-export const sessionCookie = (value, maxAge = SESSION_TTL) => `anza_session=${value}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAge}`;
+export const sessionCookie = (value, maxAge = SESSION_TTL) => `__Host-anza_session=${value}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAge}`;
 
 // 401 = sem login válido; 403 = login válido, mas e-mail fora da lista de administradores.
 export async function authenticate(request, env, opts) {
@@ -131,7 +133,7 @@ export async function authenticate(request, env, opts) {
     const s = await verifySession(token, env);
     if (!s.ok) return { ok: false, status: 401, reason: s.reason };
     const rec = adminUsers(env)[s.user];
-    return rec ? { ok: true, email: s.user, role: rec.role } : { ok: false, status: 401, reason: "usuario removido" };
+    return rec && s.k && same(enc.encode(s.k), enc.encode(saltOf(rec))) ? { ok: true, email: s.user, role: rec.role } : { ok: false, status: 401, reason: "usuario removido ou senha trocada" };
   }
   const v = await verifyJWT(token, env);
   if (!v.ok) return { ok: false, status: 401, reason: v.reason };

@@ -20,6 +20,6 @@ function ask() {
   });
 }
 const pw = await ask();
-if (pw.length < 8) { console.error("Senha curta demais (mínimo 8)."); process.exit(1); }
-if (pw.length < 12) console.error("Aviso: senhas com menos de 12 caracteres são fáceis de adivinhar. Prefira uma frase longa.");
+if (pw.length < 12 && !process.env.PERMITIR_FRACA) { console.error("Senha curta demais: use 12 ou mais caracteres (uma frase longa é melhor e mais fácil de lembrar)."); process.exit(1); }
+if (/^(.)\1+$/.test(pw) || /^(123|senha|password|admin|anza)/i.test(pw)) { console.error("Senha previsível demais. Evite sequências, \"senha\" e o nome do site."); process.exit(1); }
 console.log(JSON.stringify({ [a]: { role: b, hash: await makeHash(pw) } }).slice(1, -1));

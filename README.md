@@ -39,13 +39,15 @@ img/            fotos otimizadas (480w, 800w e original), nomeadas por nicho: ma
 thumb.jpg       imagem de compartilhamento (og:image)
 admin/          painel de manutenção (HTML, CSS e JS externos) e a lista de fotos
 functions/      servidor do painel e da configuração (Cloudflare Pages Functions)
-tests/          38 testes das funções: npm test
+tests/          testes automáticos (npm test) e tests/e2e/site.py (teste no navegador, com Playwright)
 _headers        CSP, X-Frame-Options e demais cabeçalhos (Cloudflare Pages / Netlify)
 _routes.json    quais caminhos passam pelas funções
 vercel.json     build (só o site), pasta de saída e cabeçalhos para a Vercel
 ADMIN.md        como instalar e usar o painel (Cloudflare Access, KV, variáveis)
 SECURITY.md     como o site e o painel se protegem, limites e checklist de quem administra
-tools/          atualizar-csp.py (hashes da CSP), build-pages.mjs (monta dist/) e dev-server.mjs (teste local)
+css/            site.css (todo o visual do site)
+js/             main.js (liga tudo), core.js (ferramentas comuns), data/ (fotos) e features/ (um arquivo por função: hero, lightbox, formulário...)
+tools/          build-pages.mjs (monta dist/), dev-server.mjs (teste local) e gerar-senha.mjs (senhas do painel)
 docs/           imagens de prévia usadas neste README
 .well-known/    security.txt (contato para relatar falhas)
 .nojekyll       para o GitHub Pages servir todos os arquivos
@@ -57,16 +59,16 @@ docs/           imagens de prévia usadas neste README
 - **GitHub Pages:** Settings > Pages > Deploy from a branch > `main` / `(root)`. O site público funciona, mas o `_headers` é ignorado e o painel não existe.
 - **Netlify:** conecte o repositório. O `_headers` aplica os cabeçalhos; o painel não funciona.
 - **Vercel:** importe o repositório e deixe as configurações como estão: o `vercel.json` já define o comando de build (`node tools/build-pages.mjs --public-only`), a pasta de saída (`dist`) e os cabeçalhos. Publica só o site, sem o painel.
-- **Hospedagem comum (Hostinger etc.):** envie `index.html` e a pasta `img` para o `public_html`.
+- **Hospedagem comum (Hostinger etc.):** envie `index.html` e as pastas `css`, `js` e `img` para o `public_html`.
 
-Para testar só o site: `python3 -m http.server 8000` e abra http://localhost:8000. Para testar o site com o painel (Access simulado): `npm run dev` e abra http://127.0.0.1:8788 (veja o [ADMIN.md](ADMIN.md)).
+Para testar só o site: `python3 -m http.server 8000` e abra http://localhost:8000 (precisa de servidor: os módulos JS não abrem direto do arquivo). Para testar o site com o painel (Access simulado): `npm run dev` e abra http://127.0.0.1:8788 (veja o [ADMIN.md](ADMIN.md)).
 
 ## O que editar
 
 - **Contatos:** pelo painel (aba *Contatos*), sem mexer no código. O `index.html` guarda os valores originais (WhatsApp `5564981025380`, `instagram.com/anza.wedding`, `youtube.com/@anzaaudiovisual`) e a lista de links permitidos (seção 16 do script); os valores do painel prevalecem quando o servidor estiver no ar.
-- **Depois de editar o JS ou o CSS do `index.html`:** rode `python3 tools/atualizar-csp.py` para atualizar os hashes da CSP.
-- **Rolagem do mouse e do touchpad:** em `CFG.scroll` (no script do `index.html`): `speed` é a distância por giro da roda (1 = padrão do navegador; hoje 0,6) e `glide` é o tempo de deslize em segundos (hoje 0,22). Vale só para mouse/touchpad; toque, teclado e links ficam nativos, e `prefers-reduced-motion` desliga o efeito. Depois de editar, rode `python3 tools/atualizar-csp.py`.
-- **Vídeo do topo:** no script, em `CFG`, preencha `video:"caminho.mp4"` (MP4 curto e leve).
+- **Estilos e comportamento:** `css/site.css` e os arquivos de `js/features/` (um por função). Não há mais nada embutido no `index.html`, então a CSP não precisa de hashes e não há passo extra depois de editar.
+- **Rolagem do mouse e do touchpad:** em `CFG.scroll` (em `js/core.js`): `speed` é a distância por giro da roda (1 = padrão do navegador; hoje 0,6) e `glide` é o tempo de deslize em segundos (hoje 0,22). Vale só para mouse/touchpad; toque, teclado e links ficam nativos, e `prefers-reduced-motion` desliga o efeito.
+- **Vídeo do topo:** em `js/core.js`, no `CFG`, preencha `video:"caminho.mp4"` (MP4 curto e leve).
 - **Fotos:** troque os arquivos de `img/` mantendo os nomes e os tamanhos (480w, 800w e original).
 
 ## Créditos
