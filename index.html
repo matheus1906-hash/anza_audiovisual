@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#141312">
 <meta name="robots" content="index,follow">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src-elem 'self' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; img-src 'self' data: https://i.ytimg.com; font-src https://fonts.gstatic.com; media-src 'self'; connect-src 'self'; frame-src https://www.youtube-nocookie.com; object-src 'none'; worker-src 'none'; manifest-src 'self'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src-elem 'self' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; img-src 'self' data: https://i.ytimg.com; font-src https://fonts.gstatic.com; media-src 'self'; connect-src 'self'; frame-src https://www.youtube-nocookie.com https://www.google.com; object-src 'none'; worker-src 'none'; manifest-src 'self'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta property="og:type" content="website"><meta property="og:title" content="ANZA Wedding"><meta property="og:description" content="Fotografia e filmes de casamento em Rio Verde, Goiás, e em todo o Brasil."><meta property="og:image" content="thumb.jpg">
 <script src="js/boot.js"></script>
 <title>ANZA Wedding</title>
@@ -163,12 +163,13 @@
     <p class="mute rv" style="margin-bottom:2rem" data-tx="local_p">Base em Rio Verde. Filmes e fotografias em todo o Brasil.</p>
     <div class="map rv" id="map">
       <svg id="mapSvg" viewBox="0 0 1200 640" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Mapa ilustrativo com a localização de Rio Verde, Goiás"></svg>
-      <span class="tag">Mapa ilustrativo</span>
+      <span class="tag">Rio Verde · GO</span>
       <div class="mapcard">
         <h3>Rio Verde, Goiás</h3>
         <p>17°47′ S · 50°55′ O. Atendimento em todo o Brasil.</p>
         <div class="row">
-          <a class="btn fill" href="https://www.google.com/maps/search/?api=1&query=Rio+Verde+Goi%C3%A1s" target="_blank" rel="noopener noreferrer">Abrir no Google Maps</a>
+          <button class="btn fill" type="button" id="mapGo" data-mag>Ver mapa real</button>
+          <a class="btn" href="https://www.google.com/maps/search/?api=1&query=Rio+Verde+Goi%C3%A1s" target="_blank" rel="noopener noreferrer">Abrir no Google Maps</a>
           <a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=Rio+Verde+Goi%C3%A1s" target="_blank" rel="noopener noreferrer">Como chegar</a>
         </div>
       </div>

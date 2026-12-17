@@ -197,6 +197,9 @@ p{margin:0 0 1rem;max-width:62ch}
 .where{position:relative}
 .map{position:relative;overflow:hidden;border-radius:4px;height:clamp(480px,46vw,560px);background:#1a1917;border:1px solid var(--line)}
 .map svg{position:absolute;inset:0;width:100%;height:100%}
+.map iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#1a1917}
+.map.real svg,.map.real .tag{display:none}
+.map.real .mapcard{inset:auto auto clamp(12px,2.4vw,28px) clamp(12px,2.4vw,28px);right:auto;max-width:min(420px,calc(100% - 24px));pointer-events:none}.map.real .mapcard .btn{pointer-events:auto}
 .map #pan{transition:transform .8s var(--ease)}
 .pulse{transform-box:fill-box;transform-origin:center;animation:pl 2.6s ease-out infinite}
 .pulse.b{animation-delay:1.3s}

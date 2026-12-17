@@ -1,7 +1,7 @@
 import {$,RM,FINE,safe} from "../core.js";
 
 export default function iniciar(){
-  /* 14. Mapa ilustrativo de Rio Verde (o mapa real abre no Google Maps) */
+  /* 14. Mapa de Rio Verde: ilustração leve primeiro; o mapa real do Google entra no clique */
   safe(()=>{
     const svg=$("#mapSvg"),NS="http://www.w3.org/2000/svg";let seed=11;
     const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
@@ -29,5 +29,22 @@ export default function iniciar(){
     const nt=el("text",{y:-34,"text-anchor":"middle","font-family":"Inter,sans-serif","font-size":13,fill:"#a8a195"},n);nt.textContent="N";
     const map=$("#map");
     if(FINE&&!RM){map.addEventListener("pointermove",e=>{const r=map.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;pan.style.transform=`translate(${-x*26}px,${-y*18}px)`});map.addEventListener("pointerleave",()=>{pan.style.transform=""})}
+  });
+  /* Mapa real do Google (só carrega com o clique em "Ver mapa real", ou sozinho se a pessoa já aceitou os cookies) */
+  safe(()=>{
+    const box=$("#map"),btn=$("#mapGo");if(!box||!btn)return;
+    const URL_MAPA="https://www.google.com/maps?q=Rio+Verde,+Goi%C3%A1s&z=12&hl=pt-BR&output=embed";
+    const carregar=()=>{
+      if(box.querySelector("iframe"))return;
+      const f=document.createElement("iframe");
+      f.src=URL_MAPA;f.title="Mapa de Rio Verde, Goiás";f.loading="lazy";f.referrerPolicy="no-referrer";
+      f.allowFullscreen=true;f.setAttribute("sandbox","allow-scripts allow-same-origin allow-popups");
+      box.prepend(f);box.classList.add("real");btn.hidden=true;
+    };
+    btn.addEventListener("click",carregar);
+    let aceito=false;try{aceito=localStorage.getItem("anza-consent")==="accepted"}catch(_){}
+    if(aceito&&"IntersectionObserver" in window){
+      const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();carregar()}},{rootMargin:"400px"});io.observe(box);
+    }
   });
 }
